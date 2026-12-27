@@ -1,6 +1,6 @@
 [package]
 name = "imagecrawler"
-version = "2.0.1"
+version = "2.1.0"
 description = "ImageCrawler — extract product images from a URL into the All the PDP template"
 authors = ["Elvin"]
 edition = "2021"

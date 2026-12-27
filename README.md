@@ -1,4 +1,4 @@
-# ImageCrawler (Tauri Native) v2.0.1
+# ImageCrawler (Tauri Native) v2.1.0
 
 Extract product images from a product page URL, pick 5 angles, and fill the
 **All the PDP** template (24 square pages: SWOS UROS / TikTok·Shopee Switch /
@@ -32,11 +32,11 @@ Muse's Linux sandbox cannot compile a macOS app; CI does it.
    included when copying/committing — without it, no workflow runs.
 3. Terminal in the project folder:
    ```bash
-   git init && git add . && git commit -m "ImageCrawler Tauri v2.0.1"
+   git init && git add . && git commit -m "ImageCrawler Tauri v2.1.0"
    git branch -M main
    git remote add origin https://github.com/elvin828/ImageCrawler.git
    git push -u origin main
-   git tag v2.0.1 && git push origin v2.0.1
+   git tag v2.1.0 && git push origin v2.1.0
    ```
    (Push password = GitHub Personal Access Token with `repo` + `workflow`
    scopes.)

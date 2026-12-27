@@ -17,6 +17,8 @@ background:rgba(255,255,255,.45);border-bottom:1px solid rgba(255,255,255,.7);
 box-shadow:inset 0 1px 0 rgba(255,255,255,.9);display:flex;align-items:center;gap:16px;padding:16px 24px 16px 104px;position:sticky;top:0;z-index:5}
 header{-webkit-app-region:drag;user-select:none;-webkit-user-select:none}
 header *{pointer-events:none}
+header .resetBtn{pointer-events:auto;-webkit-app-region:no-drag;margin-left:auto;background:rgba(255,59,48,.12);color:#ff3b30;border:1px solid rgba(255,59,48,.4);padding:9px 20px;border-radius:13px;font-weight:600;cursor:pointer;font-family:inherit;font-size:14px}
+header .resetBtn:active{transform:scale(.98)}
 header b{font-size:19px;letter-spacing:-.3px}
 header span{color:#6e6e73;font-size:13px}
 main{padding:22px 24px 40px;max-width:1500px;margin:0 auto}
@@ -52,6 +54,9 @@ backdrop-filter:blur(12px);background:rgba(255,255,255,.75);color:#0071e3;cursor
 #resultsHead h2{margin-bottom:10px}
 #saveAllBtn{padding:9px 18px;font-size:13px;border-radius:12px}
 #slots{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+.slotsHead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.slotsHead h2{flex:1}
+#addSlotBtn{padding:9px 20px;font-size:14px;border-radius:13px}
 .slot{position:relative;background:rgba(255,255,255,.92);border-radius:22px;overflow:hidden;min-height:190px;
 border:2px dashed rgba(0,113,227,.45);box-shadow:0 12px 32px rgba(0,0,0,.12);cursor:pointer}
 .slot.filled{border:1px solid rgba(255,255,255,.9);cursor:grab}
@@ -63,6 +68,11 @@ color:#fff;padding:3px 11px;border-radius:10px;font-size:11px;z-index:2}
 .slot .clear{position:absolute;top:8px;right:8px;z-index:2;width:26px;height:26px;border-radius:50%;border:none;
 background:rgba(0,0,0,.55);color:#fff;cursor:pointer;font-size:14px;line-height:1}
 .slot.dragover{outline:3px solid #34c759}
+.slot{touch-action:none;user-select:none;-webkit-user-select:none}
+.slot.dragging{outline:3px dashed #0071e3;transform:rotate(-2deg) scale(1.03);z-index:3;opacity:.92}
+.slot.dropTarget{outline:3px solid #34c759}
+.slot .removeSlot{position:absolute;bottom:8px;right:8px;z-index:2;border:none;background:rgba(0,0,0,.45);color:#fff;cursor:pointer;font-size:11px;padding:4px 10px;border-radius:9px}
+.slot .removeSlot:hover{background:#ff3b30}
 #preview{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
 .card{backdrop-filter:blur(22px) saturate(180%);background:rgba(255,255,255,.5);
 border:1px solid rgba(255,255,255,.8);box-shadow:inset 0 1px 0 #fff,0 12px 32px rgba(0,0,0,.1);
@@ -109,7 +119,7 @@ border:1px solid rgba(255,255,255,.8);border-radius:12px;padding:10px 14px;font-
 </style>
 </head>
 <body>
-<header data-tauri-drag-region><b data-tauri-drag-region>🕷 ImageCrawler</b><span data-tauri-drag-region style="background:#1d1d1f;color:#fff;padding:3px 12px;border-radius:10px;font-size:11px">Tauri Native</span><span data-tauri-drag-region>Template: All the PDP · 24 square pages</span></header>
+<header data-tauri-drag-region><b data-tauri-drag-region>🕷 ImageCrawler</b><span data-tauri-drag-region style="background:#1d1d1f;color:#fff;padding:3px 12px;border-radius:10px;font-size:11px">Tauri Native</span><span data-tauri-drag-region id="headerPages">Template: All the PDP · 24 square pages</span><button class="resetBtn" id="resetAllBtn" type="button" title="Clear fields, results and all angle slots">↺ Reset All</button></header>
 <main>
   <div class="urlrow">
     <div class="field"><label for="pageUrl">PRODUCT PAGE URL</label>
@@ -141,7 +151,7 @@ border:1px solid rgba(255,255,255,.8);border-radius:12px;padding:10px 14px;font-
     <div class="field"><label for="product">PRODUCT NAME</label><input id="product" placeholder="e.g. MagSafe Battery Pack"></div>
     <button class="btn primary" id="googleBtn">Open Google Images</button>
     <button class="btn" id="bingBtn">Open Bing Images</button>
-    <span class="hint">Pick 5 product images (Angle 1–5)</span>
+    <span class="hint" id="pickHint">Pick 5 product images (Angle 1–5)</span>
   </div>
   <div id="status">Open Google or Bing Images to find brand product shots, then paste the image URL below or drag the file onto a slot.</div>
   <div><button class="linkbtn" id="librarySearchBtn" type="button">Search free-license libraries instead (Wikimedia Commons, no key needed; optional Pexels/Openverse keys in Settings)</button></div>
@@ -176,10 +186,11 @@ border:1px solid rgba(255,255,255,.8);border-radius:12px;padding:10px 14px;font-
   <button class="btn" id="saveAllBtn" hidden>⬇ Save all extracted (.zip)</button></div>
   <div id="results"></div>
 
-  <h2>Angle slots — click a slot to select it, drag slots to reorder, drop image files onto a slot</h2>
+  <div class="slotsHead"><h2>Angle slots — click to select, drag to rearrange, drop image files onto a slot</h2>
+  <button class="btn primary" id="addSlotBtn" type="button">＋ Add Slot</button></div>
   <div id="slots"></div>
 
-  <h2>Template output preview — same 5 images, four channel versions (24 pages), original Switch / UR logos</h2>
+  <h2 id="previewTitle">Template output preview — same 5 images, four channel versions (24 pages), original Switch / UR logos</h2>
   <div id="preview">
     <div class="card"><canvas width="500" height="500" data-page="0"></canvas><div>SWOS UROS · cover + 5 full-bleed</div></div>
     <div class="card"><canvas width="500" height="500" data-page="7"></canvas><div>TikTok / Shopee Switch</div></div>
@@ -199,7 +210,7 @@ border:1px solid rgba(255,255,255,.8);border-radius:12px;padding:10px 14px;font-
   TikTok/Shopee Switch title + 5 pages with the original Switch logo bottom-right;
   Lazada title + 5 pages with the Switch logo top-left;
   TikTok/Shopee UR title + 5 pages with the original UR logo top-right.
-  Empty angle slots export as blank white pages. Images keep their original copyright — check usage rights before publishing.</p>
+  Extra slots add a page to every channel set (6 slots → 28 pages). Images are auto-centred in each channel’s logo-safe area so they never sit under the Switch / UR logo. Empty angle slots export as blank white pages. Images keep their original copyright — check usage rights before publishing.</p>
 </main>
 
 <script src="vendor/jspdf.umd.min.js"></script>
@@ -208,7 +219,8 @@ border:1px solid rgba(255,255,255,.8);border-radius:12px;padding:10px 14px;font-
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
-const slots = [null,null,null,null,null]; // {img:HTMLImageElement, label}
+let slots = [null,null,null,null,null]; // {img:HTMLImageElement, label}
+const pageCount = () => 4*(1+slots.length); // title + N images, x4 channels
 let activeSlot = 0;
 const logoSwitch = new Image(), logoUR = new Image();
 logoSwitch.src = "data:image/png;base64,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"; // embedded: file:// images taint canvas
@@ -219,35 +231,97 @@ function setStatus(msg, err){ const s=$("status"); s.textContent=msg; s.classNam
 function query(){ return [$("brand").value,$("category").value,$("product").value].map(v=>v.trim()).filter(Boolean).join(" "); }
 
 /* ---------- slots UI ---------- */
+let dragState=null, suppressClick=false;
+function updateCounts(){
+  const filled=slots.filter(x=>x&&x.img).length, pages=pageCount();
+  $("slotCount").textContent=filled+" / "+slots.length+" images · "+pages+" pages";
+  $("jpegBtn").textContent="JPEG ×"+pages+" (.zip)";
+  $("headerPages").textContent="Template: All the PDP · "+pages+" square pages";
+  $("pickHint").textContent="Pick "+slots.length+" product images (Angle 1–"+slots.length+")";
+  $("previewTitle").textContent="Template output preview — same "+slots.length+" images, four channel versions ("+pages+" pages), original Switch / UR logos";
+}
 function renderSlots(){
   const wrap=$("slots"); wrap.innerHTML="";
+  wrap.style.gridTemplateColumns="repeat("+Math.min(slots.length,6)+",1fr)";
   slots.forEach((s,i)=>{
     const d=document.createElement("div");
     d.className="slot"+(s?" filled":"")+(i===activeSlot?" active":"");
-    d.draggable=!!(s&&s.img); d.dataset.i=i;
-    d.innerHTML=`<span class="tag">Angle ${i+1}</span>`+(s&&s.processing
+    d.dataset.i=i;
+    d.innerHTML=`<span class="tag">⠿ Angle ${i+1}</span>`+(s&&s.processing
       ? `<div class="processing"><div class="spinner"></div><div>${s.stage||"Removing background…"}</div></div>`
       : s
-      ? `<button class="clear" title="Clear">×</button><img alt="">`
-      : `<div class="empty">Click, then pick a result<br>or drop an image here</div>`);
+      ? `<button class="clear" title="Clear image">×</button><img alt="" draggable="false">`
+      : `<div class="empty">Click, then pick a result<br>or drop an image here</div>`)
+      +(slots.length>1?`<button class="removeSlot" title="Remove this slot">Remove slot</button>`:"");
     if(s&&s.img) d.querySelector("img").src=s.img.src;
     d.addEventListener("click",e=>{
+      if(suppressClick) return;
       if(e.target.classList.contains("clear")){ slots[i]=null; activeSlot=i; renderSlots(); drawPreviews(); return; }
+      if(e.target.classList.contains("removeSlot")){ removeSlot(i); return; }
       activeSlot=i; renderSlots();
     });
-    d.addEventListener("dragstart",e=>e.dataTransfer.setData("text/slot",String(i)));
+    // Pointer-event drag to rearrange (HTML5 drag is unreliable in WKWebView)
+    d.addEventListener("pointerdown",e=>{
+      if(e.button!==undefined && e.button!==0) return;
+      if(e.target.closest("button")) return;
+      dragState={from:i,target:i,startX:e.clientX,startY:e.clientY,moved:false,el:d};
+      d.setPointerCapture && e.pointerId!==undefined && d.setPointerCapture(e.pointerId);
+    });
+    d.addEventListener("pointermove",e=>{
+      if(!dragState||dragState.from!==i) return;
+      if(!dragState.moved && Math.hypot(e.clientX-dragState.startX,e.clientY-dragState.startY)<7) return;
+      dragState.moved=true; d.classList.add("dragging");
+      const under=document.elementFromPoint(e.clientX,e.clientY);
+      const t=under&&under.closest?under.closest(".slot"):null;
+      document.querySelectorAll(".slot.dropTarget").forEach(x=>x.classList.remove("dropTarget"));
+      if(t){ dragState.target=+t.dataset.i; if(dragState.target!==i) t.classList.add("dropTarget"); }
+    });
+    const endDrag=()=>{
+      if(!dragState||dragState.from!==i) return;
+      const {target,moved}=dragState; dragState=null;
+      d.classList.remove("dragging");
+      document.querySelectorAll(".slot.dropTarget").forEach(x=>x.classList.remove("dropTarget"));
+      if(moved){
+        suppressClick=true; setTimeout(()=>suppressClick=false,50);
+        if(target!==i){ const [item]=slots.splice(i,1); slots.splice(target,0,item); activeSlot=target;
+          setStatus("Moved to Angle "+(target+1)+" — slots rearranged."); }
+        renderSlots(); drawPreviews();
+      }
+    };
+    d.addEventListener("pointerup",endDrag);
+    d.addEventListener("pointercancel",endDrag);
     d.addEventListener("dragover",e=>{e.preventDefault();d.classList.add("dragover");});
     d.addEventListener("dragleave",()=>d.classList.remove("dragover"));
     d.addEventListener("drop",async e=>{
       e.preventDefault(); d.classList.remove("dragover");
-      const from=e.dataTransfer.getData("text/slot");
-      if(from!==""){ const j=+from; [slots[i],slots[j]]=[slots[j],slots[i]]; activeSlot=i; renderSlots(); drawPreviews(); return; }
       const files=[...e.dataTransfer.files].filter(f=>f.type.startsWith("image/"));
-      for(let k=0;k<files.length && i+k<5;k++) await addBlobToSlot(i+k, files[k], files[k].name);
+      for(let k=0;k<files.length && i+k<slots.length;k++) await addBlobToSlot(i+k, files[k], files[k].name);
     });
     wrap.appendChild(d);
   });
-  $("slotCount").textContent = slots.filter(s=>s&&s.img).length+" / 5 images";
+  updateCounts();
+}
+function addSlot(){
+  slots.push(null); activeSlot=slots.length-1;
+  renderSlots(); drawPreviews();
+  setStatus("Angle "+slots.length+" added — export is now "+pageCount()+" pages ("+slots.length+" slots × 4 channels + 4 title pages).");
+}
+function removeSlot(i){
+  if(slots.length<=1){ setStatus("At least one angle slot is needed.",true); return; }
+  slots.splice(i,1);
+  activeSlot=Math.max(0,Math.min(activeSlot,slots.length-1));
+  renderSlots(); drawPreviews();
+  setStatus("Slot removed — "+slots.length+" slots, export is now "+pageCount()+" pages.");
+}
+function resetAll(){
+  const filled=slots.filter(x=>x&&(x.img||x.processing)).length;
+  if(filled && !window.confirm("Reset everything? "+filled+" filled angle slot"+(filled===1?"":"s")+", fields and results will be cleared.")) return;
+  ["pageUrl","brand","category","product","urlInput","sourceInput"].forEach(id=>{ $(id).value=""; });
+  renderResults([]);
+  setSourceChips([]);
+  slots=[null,null,null,null,null]; activeSlot=0;
+  renderSlots(); drawPreviews();
+  setStatus("Reset — fields, results and slots cleared. Paste a product page URL or open Google/Bing Images to start again.");
 }
 async function fillSlot(i,img,label){
   slots[i]={img,label};
@@ -731,16 +805,25 @@ function renderResults(items){
 
 /* ---------- template rendering (1000×1000 units, measured from PDF) ---------- */
 // sections: [titleLines, logo, logoPos] ; page order = title + 5 images, ×4 = 24
+// safe = [x,y,w,h] image area that never overlaps the channel logo:
+// SWOS full page; Switch logo bottom-right; Lazada logo top-left; UR logo top-right.
 const SECTIONS=[
-  {lines:["SWOS","UROS"], widths:[290,277], logo:null},
-  {lines:["TikTok Switch","Shopee Switch"], widths:[638,685], logo:"switch", pos:[703,857,211,64]},
-  {lines:["Lazada"], widths:[331], logo:"switch", pos:[46,49,211,64]},
-  {lines:["TikTok UR","Shopee UR"], widths:[467,514], logo:"ur", pos:[851,29,123,123]},
+  {lines:["SWOS","UROS"], widths:[290,277], logo:null, safe:[0,0,1000,1000]},
+  {lines:["TikTok Switch","Shopee Switch"], widths:[638,685], logo:"switch", pos:[703,857,211,64], safe:[40,40,920,780]},
+  {lines:["Lazada"], widths:[331], logo:"switch", pos:[46,49,211,64], safe:[40,140,920,820]},
+  {lines:["TikTok UR","Shopee UR"], widths:[467,514], logo:"ur", pos:[851,29,123,123], safe:[40,180,920,780]},
 ];
+function safeFit(secIdx,iw,ih){
+  const [sx,sy,sw,sh]=SECTIONS[secIdx].safe;
+  const sc=Math.min(sw/iw,sh/ih), w=iw*sc, h=ih*sc;
+  return {x:sx+(sw-w)/2, y:sy+(sh-h)/2, w, h};
+}
+window.__safeFit=safeFit; window.__pageCount=pageCount;
+window.__getSlots=()=>slots; window.__addSlot=addSlot; window.__removeSlot=removeSlot; window.__resetAll=resetAll;
 function drawPage(ctx,page,size){
   const k=size/1000; ctx.save(); ctx.scale(k,k);
   ctx.fillStyle="#fff"; ctx.fillRect(0,0,1000,1000);
-  const sec=SECTIONS[Math.floor(page/6)], idx=page%6;
+  const per=1+slots.length, sec=SECTIONS[Math.floor(page/per)], idx=page%per;
   if(idx===0){
     ctx.fillStyle="#000"; ctx.textAlign="center"; ctx.textBaseline="alphabetic";
     const ys=sec.lines.length===1?[355]:[495,613];
@@ -757,9 +840,8 @@ function drawPage(ctx,page,size){
   }else{
     const s=slots[idx-1];
     if(s&&s.img){
-      const iw=s.img.naturalWidth, ih=s.img.naturalHeight;
-      const sc=Math.min(1000/iw,1000/ih), w=iw*sc, h=ih*sc;
-      ctx.drawImage(s.img,(1000-w)/2,(1000-h)/2,w,h);
+      const f=safeFit(Math.floor(page/per),s.img.naturalWidth,s.img.naturalHeight);
+      ctx.drawImage(s.img,f.x,f.y,f.w,f.h);
     }
   }
   if(sec.logo){
@@ -773,9 +855,10 @@ function pageCanvas(page,size){
   drawPage(c.getContext("2d"),page,size); return c;
 }
 function drawPreviews(){
-  document.querySelectorAll("#preview canvas").forEach(c=>{
+  const per=1+slots.length;
+  document.querySelectorAll("#preview canvas").forEach((c,i)=>{
     // preview shows first image page of each section (cover for SWOS)
-    const p=+c.dataset.page; drawPage(c.getContext("2d"),p===0?0:p,500);
+    drawPage(c.getContext("2d"), i===0?0:i*per+1, 500);
   });
 }
 function fileBase(){
@@ -805,38 +888,38 @@ function guardExport(){
 /* ---------- exports ---------- */
 async function exportPDF(){
   if(!guardExport())return;
-  setStatus("Generating PDF (24 pages)…");
+  setStatus("Generating PDF ("+pageCount()+" pages)…");
   const {jsPDF}=window.jspdf;
   const doc=new jsPDF({unit:"pt",format:[1000,1000],orientation:"portrait",compress:true});
-  for(let p=0;p<24;p++){
+  for(let p=0;p<pageCount();p++){
     if(p)doc.addPage([1000,1000],"portrait");
     doc.addImage(pageCanvas(p,1600).toDataURL("image/jpeg",0.92),"JPEG",0,0,1000,1000);
   }
   doc.save(fileBase()+".pdf");
-  setStatus("PDF saved: "+fileBase()+".pdf (24 pages, 1000×1000 pt).");
+  setStatus("PDF saved: "+fileBase()+".pdf ("+pageCount()+" pages, 1000×1000 pt).");
 }
 async function exportPPTX(){
   if(!guardExport())return;
-  setStatus("Generating PPTX (24 slides)…");
+  setStatus("Generating PPTX ("+pageCount()+" slides)…");
   const pptx=new PptxGenJS();
   pptx.defineLayout({name:"SQ",width:10,height:10}); pptx.layout="SQ";
-  for(let p=0;p<24;p++){
+  for(let p=0;p<pageCount();p++){
     const slide=pptx.addSlide();
     slide.addImage({data:pageCanvas(p,1600).toDataURL("image/jpeg",0.92),x:0,y:0,w:10,h:10});
   }
   await pptx.writeFile({fileName:fileBase()+".pptx"});
-  setStatus("PPTX saved: "+fileBase()+".pptx (24 slides).");
+  setStatus("PPTX saved: "+fileBase()+".pptx ("+pageCount()+" slides).");
 }
 async function exportJPEG(){
   if(!guardExport())return;
-  setStatus("Generating 24 JPEGs…");
+  setStatus("Generating "+pageCount()+" JPEGs…");
   const zip=new JSZip();
-  for(let p=0;p<24;p++){
+  for(let p=0;p<pageCount();p++){
     const blob=await new Promise(r=>pageCanvas(p,2000).toBlob(r,"image/jpeg",0.92));
     zip.file(fileBase()+"-"+String(p+1).padStart(2,"0")+".jpg",blob);
   }
   download(await zip.generateAsync({type:"blob"}),fileBase()+"-JPEG.zip");
-  setStatus("JPEG zip saved: 24 images at 2000×2000.");
+  setStatus("JPEG zip saved: "+pageCount()+" images at 2000×2000.");
 }
 
 /* ---------- wiring ---------- */
@@ -871,6 +954,8 @@ document.addEventListener("paste",async e=>{
   const files=[...(e.clipboardData?.files||[])].filter(f=>f.type.startsWith("image/"));
   for(const f of files){ const i=slots.findIndex(s=>!s); if(i===-1)break; slots[i]={processing:true,label:"pasted image",stage:"Queued…"}; renderSlots(); addBlobToSlot(i,f,"pasted image"); }
 });
+$("resetAllBtn").addEventListener("click",resetAll);
+$("addSlotBtn").addEventListener("click",addSlot);
 $("pdfBtn").addEventListener("click",exportPDF);
 $("pptxBtn").addEventListener("click",exportPPTX);
 $("jpegBtn").addEventListener("click",exportJPEG);
